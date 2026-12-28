@@ -1,0 +1,36 @@
+# Python: виртуальные окружения и кэш
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Jupyter: контрольные точки и локальный тестовый ноутбук
+.ipynb_checkpoints/
+/play_local.ipynb
+
+# Локальные настройки и секреты
+.env
+.env.*
+!.env.example
+
+# Логи и временные файлы
+*.log
+*.tmp
+*.swp
+*~
+
+# Снимки экрана локальных проверок
+/game_running.png
+/jupyter_menu.png
+/web_game_running.png
+
+# Системные файлы
+.DS_Store
+Thumbs.db
