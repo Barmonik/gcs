@@ -16,32 +16,68 @@ h1{letter-spacing:6px;font-size:38px}.eyebrow{color:#dfc394}.badge{border-radius
 canvas{background:#222c31;cursor:none}.panel{border-radius:6px;background:linear-gradient(135deg,#1c2a31,#141f25)}
 button{border-radius:3px}.bottom{background:#111b21}.stat{font-family:monospace;color:#e8ece9}
 .layout{align-items:start}#bot-controls{align-items:center}#bot-controls button{padding:7px 12px;font-size:13px;min-width:36px}[data-weapon][aria-pressed=true],#bot-controls button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:2px}#bot-message{min-height:18px;margin-bottom:0}#weapons button{font-size:12px}#killfeed{margin-top:12px;font-size:11px}@media(max-width:850px){aside .panel:first-child{grid-column:1/-1}}
+.arena-stage{position:relative}.combat-hud{position:absolute;right:16px;bottom:16px;width:240px;padding:14px 16px;background:#101a20f2;border:1px solid #71838c;border-radius:6px;pointer-events:none;color:var(--text)}.combat-hud[hidden]{display:none}.hud-label{font-size:12px;letter-spacing:1px}.hud-ammo{font:700 42px/1.2 ui-monospace,monospace;font-variant-numeric:tabular-nums}.hud-ammo small{font-size:20px;color:var(--muted)}.combat-hud.low{border-color:#ff8585}.combat-hud.low .hud-ammo{color:#ff8585}.hud-status{font-size:12px;min-height:18px;margin-top:4px}.combat-hud progress[hidden]{display:none}.combat-hud progress{display:block;width:100%;height:8px;margin-top:8px;accent-color:#91d6e5}#render-error{padding:10px 16px;color:#ffcebd;background:#281b1b}@media(max-width:600px){.combat-hud{right:8px;bottom:8px;width:185px;padding:8px 12px}.hud-ammo{font-size:30px}.hud-label,.hud-status{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+/* Поле занимает доступную высоту; меню не сдвигает арену. */
+main{max-width:none;padding:12px 20px}header{margin-bottom:10px;padding-bottom:10px}header .eyebrow,header p,header .badge,.footer{display:none}h1{font-size:22px;margin:0}.layout{display:block}.arena-wrap{width:min(100%, calc((100vh - 175px) * 1000 / 650));margin:0 auto}.arena-top{padding:10px 14px}.bottom{padding:8px 14px}.bottom #error:empty{display:none}.bottom button{padding:9px 14px}.bottom #message{font-size:12px}.menu-toggle{margin-left:auto}.settings-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(390px,100%);height:100%;max-height:100%;max-width:100%;padding:16px;border:0;border-left:1px solid var(--border);background:#101a20;color:var(--text);overflow-y:auto}.settings-drawer::backdrop{background:#0008}.drawer-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.drawer-heading h2{margin:0}.settings-drawer aside{display:flex;flex-direction:column;gap:12px}.settings-drawer .panel{padding:16px}.arena-wrap{width:min(100%, calc((100dvh - 175px) * 1000 / 650))}@media(max-width:600px){main{padding:8px}h1{font-size:18px}.arena-top{font-size:10px}.bottom{flex-wrap:wrap}.arena-wrap{width:100%}.menu-toggle{padding:8px 12px}.combat-hud{max-width:52%}}
 </style>
 </head>
 <body><main>
-<header><div><div class="eyebrow">MULTIPLAYER / TOP-DOWN</div><h1>КОНТУР</h1><p>Грузовой терминал. Перекрёстный огонь. Каждый сам за себя.</p></div><div class="badge">25 ТИКОВ/С · ДО 8 ИГРОКОВ</div></header>
+<header><div><div class="eyebrow">MULTIPLAYER / TOP-DOWN</div><h1>КОНТУР</h1><p>Грузовой терминал. Перекрёстный огонь. Каждый сам за себя.</p></div><div class="badge">25 ТИКОВ/С · ДО 8 ИГРОКОВ</div><button id="menu-open" class="secondary menu-toggle" aria-haspopup="dialog" aria-controls="settings-drawer" aria-expanded="false">☰ Меню</button></header>
 <div class="layout"><section class="arena-wrap"><div class="arena-top"><span>СЕКТОР 01 / ГРУЗОВОЙ ТЕРМИНАЛ</span><span id="connection"><span class="status-dot"></span>НЕ ПОДКЛЮЧЁН</span></div>
+<div class="arena-stage">
 <canvas id="arena" width="1000" height="650" tabindex="0" aria-label="Игровое поле: WASD для движения, мышь для прицела, ЛКМ для стрельбы"></canvas>
+<div id="combat-hud" class="combat-hud" hidden aria-label="Боезапас">
+<div id="hud-weapon" class="hud-label"></div>
+<div class="hud-ammo"><span id="hud-ammo">12</span> <small>/ <span id="hud-magazine">12</span></small></div>
+<div id="hud-status" class="hud-status"></div>
+<progress id="hud-reload" max="1" value="0" aria-label="Прогресс перезарядки" hidden></progress>
+</div></div>
+<div id="render-error" role="alert" hidden></div>
 <div class="bottom"><div><span id="message">Нажмите «Войти в игру», затем кликните по полю.</span><div id="error" role="alert"></div></div><button id="join">Войти в игру</button><button id="leave" class="secondary" hidden>Выйти</button></div></section>
-<aside><section class="panel"><h2>Матч до 10 фрагов</h2><p id="match-status" aria-live="polite">Вы и три бота · каждый сам за себя</p><div id="bot-controls" class="mobile" role="group" aria-label="Количество ботов"><span class="muted">Ботов:</span><button type="button" data-bot-count="0" aria-pressed="false">0</button><button type="button" data-bot-count="1" aria-pressed="false">1</button><button type="button" data-bot-count="2" aria-pressed="false">2</button><button type="button" data-bot-count="3" aria-pressed="true">3</button></div><p id="bot-message" class="muted" aria-live="polite"></p><button id="restart" hidden>Реванш</button><div id="killfeed" class="help" aria-live="polite"></div></section><section class="panel"><h2>Ваш игрок</h2><div class="stat" id="identity">—</div><div class="muted" id="hp">100 HP · три вида оружия</div><p id="respawn"></p><div id="weapon-info" class="muted">Пистолет · 12 / 12</div><div class="mobile" id="weapons"><button data-weapon="pistol">1 · Пистолет</button><button data-weapon="rifle">2 · Автомат</button><button data-weapon="shotgun">3 · Дробовик</button><button id="reload">R · Перезарядить</button></div></section><section class="panel"><h2>Таблица счёта</h2><table><thead><tr><th>ИГРОК</th><th>ФРАГИ</th><th>HP</th></tr></thead><tbody id="scores"><tr><td colspan="3">Пока никого нет</td></tr></tbody></table></section>
-<section class="panel help-panel"><h2>Управление</h2><div class="help"><span class="key">W A S D</span> / стрелки — движение<br>Мышь — направление прицела<br><span class="key">ЛКМ</span> / <span class="key">Пробел</span> — огонь<br><span class="key">1 2 3</span> — выбрать оружие<br><span class="key">R</span> — перезарядка<br>Первый до 10 фрагов побеждает<br>Возвращение через 3 секунды</div><div class="mobile" aria-label="Кнопки движения"><button data-key="a" aria-label="Влево">←</button><button data-key="w" aria-label="Вверх">↑</button><button data-key="s" aria-label="Вниз">↓</button><button data-key="d" aria-label="Вправо">→</button><button data-key=" " aria-label="Выстрел">Огонь</button></div></section></aside></div><div class="footer">Авторитетный сервер · без внешних сервисов · локальная сеть · отдельная вкладка = отдельный игрок</div>
+</div><dialog id="settings-drawer" class="settings-drawer" aria-labelledby="settings-title"><div class="drawer-heading"><h2 id="settings-title">Настройки и счёт</h2><button id="menu-close" class="secondary" aria-label="Закрыть меню">✕ Закрыть</button></div><aside><section class="panel"><h2>Матч до 10 фрагов</h2><p id="match-status" aria-live="polite">Вы и три бота · каждый сам за себя</p><div id="bot-controls" class="mobile" role="group" aria-label="Количество ботов"><span class="muted">Ботов:</span><button type="button" data-bot-count="0" aria-pressed="false">0</button><button type="button" data-bot-count="1" aria-pressed="false">1</button><button type="button" data-bot-count="2" aria-pressed="false">2</button><button type="button" data-bot-count="3" aria-pressed="true">3</button></div><p id="bot-message" class="muted" aria-live="polite"></p><button id="restart" hidden>Реванш</button><div id="killfeed" class="help" aria-live="polite"></div></section><section class="panel"><h2>Ваш игрок</h2><div class="stat" id="identity">—</div><div class="muted" id="hp">100 HP · три вида оружия</div><p id="respawn"></p><div id="weapon-info" class="muted">Пистолет · 12 / 12</div><div class="mobile" id="weapons"><button data-weapon="pistol">1 · Пистолет</button><button data-weapon="rifle">2 · Автомат</button><button data-weapon="shotgun">3 · Дробовик</button><button id="reload">R · Перезарядить</button></div></section><section class="panel"><h2>Таблица счёта</h2><table><thead><tr><th>ИГРОК</th><th>ФРАГИ</th><th>HP</th></tr></thead><tbody id="scores"><tr><td colspan="3">Пока никого нет</td></tr></tbody></table></section>
+<section class="panel help-panel"><h2>Управление</h2><div class="help"><span class="key">W A S D</span> / стрелки — движение<br>Мышь — направление прицела<br><span class="key">ЛКМ</span> / <span class="key">Пробел</span> — огонь<br><span class="key">1 2 3</span> — выбрать оружие<br><span class="key">R</span> — перезарядка<br>Первый до 10 фрагов побеждает<br>Возвращение через 3 секунды</div><div class="mobile" aria-label="Кнопки движения"><button data-key="a" aria-label="Влево">←</button><button data-key="w" aria-label="Вверх">↑</button><button data-key="s" aria-label="Вниз">↓</button><button data-key="d" aria-label="Вправо">→</button><button data-key=" " aria-label="Выстрел">Огонь</button></div></section></aside></dialog><div class="footer">Авторитетный сервер · без внешних сервисов · локальная сеть · отдельная вкладка = отдельный игрок</div>
 </main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), canvas=$('arena'), ctx=canvas.getContext('2d');
 let token=null, world={width:1000,height:650,player_radius:14,walls:[[200,130,65,230],[440,70,150,60],[440,280,120,100],[710,260,65,250],[280,490,240,55]]}, state=null, keys=new Set(), mouse={x:500,y:325}, firing=false, angle=0, generation=0, selectedWeapon='pistol', reloadPending=false;
-async function api(path,body={}){
- const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',...(token?{'Authorization':'Bearer '+token}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(5000)});
- const data=await r.json();if(!r.ok)throw new Error(data.error||'Ошибка соединения');return data;
+let hudReceivedAt=0;
+function updateCombatHud(now=performance.now()){
+ const me=state?.players.find(p=>p.id===world.id), hud=$('combat-hud');
+ hud.hidden=!token||!me;
+ if(hud.hidden)return;
+ const spec=world.weapons?.[me.weapon], remaining=Math.max(0,me.reloading-(now-hudReceivedAt)/1000);
+ const low=me.ammo<=Math.ceil(me.magazine*.25);
+ hud.classList.toggle('low',low);
+ $('hud-weapon').textContent=spec?.name||me.weapon;
+ $('hud-ammo').textContent=me.ammo;$('hud-magazine').textContent=me.magazine;
+ const bar=$('hud-reload');
+ bar.hidden=!(me.reloading>0&&me.hp>0&&!state.match?.finished);
+ bar.value=Math.max(0,Math.min(1,1-remaining/(spec?.reload||1)));
+ bar.setAttribute('aria-valuetext','Осталось '+remaining.toFixed(1)+' с');
+ $('hud-status').textContent=me.hp<=0?'Возрождение через '+me.respawn.toFixed(1)+' с':state.match?.finished?'Матч завершён':me.reloading>0?(remaining>0?'Перезарядка · '+remaining.toFixed(1)+' с':'Завершение перезарядки…'):me.ammo===0?'МАГАЗИН ПУСТ · нажмите R':low?'МАЛО ПАТРОНОВ · R — перезарядить':'R — перезарядить';
 }
+function showRenderError(message){$('render-error').hidden=false;$('render-error').textContent=message;}
+async function api(path,body={}){
+ const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),5000);
+ try{
+ const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',...(token?{'Authorization':'Bearer '+token}:{})},body:JSON.stringify(body),signal:controller.signal});
+ const data=await r.json();if(!r.ok)throw new Error(data.error||'Ошибка соединения');return data;
+ }finally{clearTimeout(timeout);}
+}
+const drawer=$('settings-drawer');
+$('menu-open').onclick=()=>{clearInput();drawer.showModal();$('menu-open').setAttribute('aria-expanded','true');};
+$('menu-close').onclick=()=>drawer.close();
+drawer.addEventListener('close',()=>{clearInput();$('menu-open').setAttribute('aria-expanded','false');if(token)canvas.focus();});
+drawer.addEventListener('click',e=>{if(e.target===drawer){const r=drawer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)drawer.close();}});
 function clearInput(){keys.clear();firing=false;reloadPending=false;}
 function toWorld(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*world.width/r.width,y:world.height-(e.clientY-r.top)*world.height/r.height};}
 canvas.addEventListener('pointermove',e=>{mouse=toWorld(e);});
 canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;canvas.focus();mouse=toWorld(e);firing=true;canvas.setPointerCapture(e.pointerId);e.preventDefault();});
 window.addEventListener('pointerup',()=>{firing=false;});canvas.addEventListener('pointercancel',clearInput);
 const aliases={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'};
-window.addEventListener('keydown',e=>{if(!token)return;const k=aliases[e.key]||e.key.toLowerCase();if(['1','2','3'].includes(k)){e.preventDefault();selectedWeapon={1:'pistol',2:'rifle',3:'shotgun'}[k];}if(k==='r'){e.preventDefault();reloadPending=true;}if(['w','a','s','d',' '].includes(k)){e.preventDefault();keys.add(k);}});
+window.addEventListener('keydown',e=>{if(!token||drawer.open)return;const k=aliases[e.key]||e.key.toLowerCase();if(['1','2','3'].includes(k)){e.preventDefault();selectedWeapon={1:'pistol',2:'rifle',3:'shotgun'}[k];}if(k==='r'){e.preventDefault();reloadPending=true;}if(['w','a','s','d',' '].includes(k)){e.preventDefault();keys.add(k);}});
 window.addEventListener('keyup',e=>{keys.delete(aliases[e.key]||e.key.toLowerCase());});
 window.addEventListener('blur',clearInput);document.addEventListener('visibilitychange',clearInput);
 for(const button of document.querySelectorAll('[data-key]')){
@@ -84,11 +120,11 @@ async function exchange(myGeneration){
   const reload=reloadPending;reloadPending=false;
   const data=await api('input',{type:'input',dx:Number(keys.has('d'))-Number(keys.has('a')),dy:Number(keys.has('w'))-Number(keys.has('s')),angle,fire:firing||keys.has(' '),shoot:false,weapon:selectedWeapon,reload});
   if(myGeneration!==generation)return;
-  if(data.state){acceptState(data.state);state=data.state;updateScore();}
+  if(data.state){acceptState(data.state);state=data.state;hudReceivedAt=performance.now();updateScore();updateCombatHud();}
   setTimeout(()=>exchange(myGeneration),Math.max(0,50-(performance.now()-started)));
  }catch(e){if(myGeneration===generation){setDisconnected();$('error').textContent=e.message;}}
 }
-function setDisconnected(){for(const b of document.querySelectorAll('[data-bot-count]'))b.disabled=true;$('bot-message').textContent='Войдите, чтобы изменить число ботов';resetVisuals();state=null;token=null;generation++;clearInput();$('restart').hidden=true;$('killfeed').replaceChildren();$('match-status').textContent='Вы и три бота · каждый сам за себя';$('join').hidden=false;$('join').disabled=false;$('leave').hidden=true;$('connection').textContent='НЕ ПОДКЛЮЧЁН';$('message').textContent='Нажмите «Войти в игру», чтобы подключиться.';}
+function setDisconnected(){for(const b of document.querySelectorAll('[data-bot-count]'))b.disabled=true;$('bot-message').textContent='Войдите, чтобы изменить число ботов';resetVisuals();state=null;token=null;$('combat-hud').hidden=true;generation++;clearInput();$('restart').hidden=true;$('killfeed').replaceChildren();$('match-status').textContent='Вы и три бота · каждый сам за себя';$('join').hidden=false;$('join').disabled=false;$('leave').hidden=true;$('connection').textContent='НЕ ПОДКЛЮЧЁН';$('message').textContent='Нажмите «Войти в игру», чтобы подключиться.';}
 $('join').onclick=async()=>{
  $('join').disabled=true;$('error').textContent='';
  try{const data=await api('join');world=data.world;selectedWeapon='pistol';token=data.token;state=null;resetVisuals();generation++;$('identity').textContent='P'+world.id;$('join').hidden=true;$('leave').hidden=false;$('connection').textContent='В ИГРЕ · P'+world.id;$('message').textContent='WASD — движение · ЛКМ — огонь · 1/2/3 — оружие · R — перезарядка';canvas.focus();exchange(generation);}
@@ -108,5 +144,10 @@ for(const button of document.querySelectorAll('[data-bot-count]')){
 }
 $('bot-message').textContent='Войдите, чтобы изменить число ботов';
 </script>
-<script src="/renderer.js"></script>
+<script>
+window.addEventListener('error',e=>{
+ if(e.filename && e.filename.includes('/renderer.js'))showRenderError('Ошибка отрисовки карты: '+e.message+' Обновите браузер или передайте этот текст разработчику.');
+});
+</script>
+<script src="/renderer.js" onerror="showRenderError('Не загружен локальный файл web/renderer.js. Проверьте комплект файлов игры и открывайте игру по адресу сервера, а не как HTML-файл.')"></script>
 </body></html>

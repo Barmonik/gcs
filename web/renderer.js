@@ -114,6 +114,14 @@ function buildScenery() {
  vignette.addColorStop(0,'transparent');vignette.addColorStop(1,'rgba(0,0,0,.48)');g.fillStyle=vignette;g.fillRect(0,0,w,h);
  return c;
 }
+// Совместимость с браузерами без CanvasRenderingContext2D.roundRect.
+function roundedBody(x,y,w,h,r) {
+ ctx.beginPath();
+ if(typeof ctx.roundRect==='function'){ctx.roundRect(x,y,w,h,r);return;}
+ ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
+ ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);
+ ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
 function soldier(p,now) {
  const x=p.x,y=world.height-p.y,me=p.id===world.id,alive=p.hp>0;
  if(!alive){
@@ -131,7 +139,7 @@ function soldier(p,now) {
  ctx.rotate(-a);
  ctx.fillStyle='#101a20';ctx.fillRect(-9+step,-12,13,8);ctx.fillRect(-9-step,4,13,8);
  ctx.fillStyle=me?'#509eb1':'#bca27a';ctx.strokeStyle='#132126';ctx.lineWidth=2;
- ctx.beginPath();ctx.roundRect(-12,-12,25,24,8);ctx.fill();ctx.stroke();
+ roundedBody(-12,-12,25,24,8);ctx.fill();ctx.stroke();
  ctx.fillStyle=me?'#244e5c':'#665b48';ctx.fillRect(-9,-9,11,18);
  ctx.fillStyle='#d0c4a1';ctx.beginPath();ctx.arc(11,-9,4,0,Math.PI*2);ctx.arc(13,8,4,0,Math.PI*2);ctx.fill();
  ctx.fillStyle='#10191e';ctx.fillRect(9-recoil,-4,23,8);ctx.fillStyle='#879b9e';ctx.fillRect(15-recoil,-3,12,2);
@@ -143,6 +151,7 @@ function soldier(p,now) {
  ctx.fillStyle='#101a20';ctx.fillRect(x-18,y+25,36,4);ctx.fillStyle=me?'#81d8ee':'#d1b685';ctx.fillRect(x-18,y+25,36*p.hp/100,4);
 }
 function draw(now=performance.now()) {
+ updateCombatHud(now);
  const dt=Math.min((now-lastFrame)/1000||0,.05);lastFrame=now;
  const key=JSON.stringify([world.width,world.height,world.walls]);
  if(key!==sceneryKey){scenery=buildScenery();sceneryKey=key;}
@@ -181,7 +190,7 @@ function draw(now=performance.now()) {
   ctx.textAlign='center';ctx.fillStyle='#f0f1e9';ctx.font='bold 34px system-ui';
   ctx.fillText('P'+state.match.winner+' — ПОБЕДИТЕЛЬ',world.width/2,world.height/2-15);
   ctx.fillStyle='#b4c5cb';ctx.font='16px system-ui';ctx.fillText('10 ФРАГОВ / МАТЧ ЗАВЕРШЁН',world.width/2,world.height/2+20);
-  ctx.fillText('Нажмите «Реванш» справа, чтобы сыграть снова',world.width/2,world.height/2+50);
+  ctx.fillText('Откройте «Меню» → «Реванш», чтобы сыграть снова',world.width/2,world.height/2+50);
  }
  if(!token){
   ctx.fillStyle='rgba(11,19,24,.66)';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.textAlign='center';ctx.fillStyle='#8bd4e4';ctx.font='12px monospace';ctx.fillText('СЕКТОР 01 / СВОБОДНЫЙ БОЙ',world.width/2,world.height/2-45);
