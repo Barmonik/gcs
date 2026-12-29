@@ -6,31 +6,42 @@
 <style>
 :root{color-scheme:dark;--bg:#121619;--panel:#1a2024;--border:#353f45;--text:#f1f3f4;--muted:#a6b1b9;--accent:#78c9e8}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}main{max-width:1400px;margin:auto;padding:28px}header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:24px}.eyebrow{font-size:11px;letter-spacing:3px;color:var(--accent);font-weight:700}h1{font-size:32px;letter-spacing:-1px;margin:4px 0}p{color:var(--muted);margin:8px 0;line-height:1.5}.badge{border:1px solid var(--border);padding:9px 13px;border-radius:30px;font-size:12px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:20px}.arena-wrap{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden}.arena-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted)}canvas{display:block;width:100%;aspect-ratio:1000/650;cursor:crosshair;touch-action:none;background:#edf1f3;outline:none}.bottom{padding:14px 18px;display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--border)}aside{display:flex;flex-direction:column;gap:16px}.panel{padding:20px;background:var(--panel);border:1px solid var(--border);border-radius:12px}h2{font-size:12px;letter-spacing:1.6px;margin:0 0 18px;text-transform:uppercase}button{font:inherit;font-weight:650;color:#11232b;background:var(--accent);border:0;padding:11px 18px;border-radius:6px;cursor:pointer}button:hover{filter:brightness(1.12)}button:disabled{opacity:.45;cursor:default}.secondary{background:transparent;border:1px solid var(--border);color:var(--text)}#error{color:#ffcebd;min-height:22px;font-size:13px}table{border-collapse:collapse;width:100%;font-size:13px}th{text-align:left;font-size:10px;color:var(--muted);font-weight:500;padding-bottom:14px}td{padding:10px 0;border-top:1px solid var(--border)}th:not(:first-child),td:not(:first-child){text-align:right}tr.me td:first-child:after{content:' ВЫ';font-size:9px;color:var(--accent)}.key{display:inline-block;border:1px solid #52616c;border-radius:4px;padding:1px 5px;color:var(--text);font-size:12px}.help{font-size:12px;line-height:2.1}.stat{font-size:28px;font-weight:650;margin:3px 0}.muted{font-size:12px;color:var(--muted)}#respawn{color:var(--accent);font-size:13px}.mobile{display:flex;gap:5px;flex-wrap:wrap;margin-top:12px}.mobile button{padding:8px 12px;background:#303b42;color:white;touch-action:none}.footer{font-size:11px;color:var(--muted);margin-top:18px}.status-dot{display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;margin-right:6px}@media(max-width:850px){main{padding:12px}.layout{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr}.help-panel{grid-column:1/-1}h1{font-size:26px}.badge{display:none}.bottom{flex-wrap:wrap}}
+
+/* Оригинальная индустриальная тема, без загружаемых текстур и шрифтов. */
+:root{--bg:#0d1419;--panel:#162127;--border:#33444c;--accent:#91d6e5;--muted:#b1c0c6}
+body{background:radial-gradient(ellipse at 12% 0%,#243b45 0,transparent 55%),#0d1419}
+header{border-bottom:1px solid var(--border);padding-bottom:22px}
+h1{letter-spacing:6px;font-size:38px}.eyebrow{color:#dfc394}.badge{border-radius:4px;font-family:monospace;letter-spacing:1px}
+.arena-wrap{box-shadow:0 24px 65px #0007;border-radius:7px}.arena-top{background:#111b21;font-family:monospace;letter-spacing:.8px}
+canvas{background:#222c31;cursor:none}.panel{border-radius:6px;background:linear-gradient(135deg,#1c2a31,#141f25)}
+button{border-radius:3px}.bottom{background:#111b21}.stat{font-family:monospace;color:#e8ece9}
+.layout{align-items:start}#bot-controls{align-items:center}#bot-controls button{padding:7px 12px;font-size:13px;min-width:36px}[data-weapon][aria-pressed=true],#bot-controls button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:2px}#bot-message{min-height:18px;margin-bottom:0}#weapons button{font-size:12px}#killfeed{margin-top:12px;font-size:11px}@media(max-width:850px){aside .panel:first-child{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 </head>
 <body><main>
-<header><div><div class="eyebrow">MULTIPLAYER / TOP-DOWN</div><h1>КОНТУР</h1><p>Небольшая арена. Чёткая цель. Каждый сам за себя.</p></div><div class="badge">25 ТИКОВ/С · ДО 8 ИГРОКОВ</div></header>
-<div class="layout"><section class="arena-wrap"><div class="arena-top"><span>АРЕНА 01 / ПЕРЕСЕЧЕНИЕ</span><span id="connection"><span class="status-dot"></span>НЕ ПОДКЛЮЧЁН</span></div>
+<header><div><div class="eyebrow">MULTIPLAYER / TOP-DOWN</div><h1>КОНТУР</h1><p>Грузовой терминал. Перекрёстный огонь. Каждый сам за себя.</p></div><div class="badge">25 ТИКОВ/С · ДО 8 ИГРОКОВ</div></header>
+<div class="layout"><section class="arena-wrap"><div class="arena-top"><span>СЕКТОР 01 / ГРУЗОВОЙ ТЕРМИНАЛ</span><span id="connection"><span class="status-dot"></span>НЕ ПОДКЛЮЧЁН</span></div>
 <canvas id="arena" width="1000" height="650" tabindex="0" aria-label="Игровое поле: WASD для движения, мышь для прицела, ЛКМ для стрельбы"></canvas>
 <div class="bottom"><div><span id="message">Нажмите «Войти в игру», затем кликните по полю.</span><div id="error" role="alert"></div></div><button id="join">Войти в игру</button><button id="leave" class="secondary" hidden>Выйти</button></div></section>
-<aside><section class="panel"><h2>Ваш игрок</h2><div class="stat" id="identity">—</div><div class="muted" id="hp">100 HP · 25 урона за попадание</div><p id="respawn"></p></section><section class="panel"><h2>Таблица счёта</h2><table><thead><tr><th>ИГРОК</th><th>ФРАГИ</th><th>HP</th></tr></thead><tbody id="scores"><tr><td colspan="3">Пока никого нет</td></tr></tbody></table></section>
-<section class="panel help-panel"><h2>Управление</h2><div class="help"><span class="key">W A S D</span> / стрелки — движение<br>Мышь — направление прицела<br><span class="key">ЛКМ</span> / <span class="key">Пробел</span> — огонь<br>4 попадания до смерти<br>Возвращение через 3 секунды</div><div class="mobile" aria-label="Кнопки движения"><button data-key="a" aria-label="Влево">←</button><button data-key="w" aria-label="Вверх">↑</button><button data-key="s" aria-label="Вниз">↓</button><button data-key="d" aria-label="Вправо">→</button><button data-key=" " aria-label="Выстрел">Огонь</button></div></section></aside></div><div class="footer">Авторитетный сервер · без внешних сервисов · локальная сеть · отдельная вкладка = отдельный игрок</div>
+<aside><section class="panel"><h2>Матч до 10 фрагов</h2><p id="match-status" aria-live="polite">Вы и три бота · каждый сам за себя</p><div id="bot-controls" class="mobile" role="group" aria-label="Количество ботов"><span class="muted">Ботов:</span><button type="button" data-bot-count="0" aria-pressed="false">0</button><button type="button" data-bot-count="1" aria-pressed="false">1</button><button type="button" data-bot-count="2" aria-pressed="false">2</button><button type="button" data-bot-count="3" aria-pressed="true">3</button></div><p id="bot-message" class="muted" aria-live="polite"></p><button id="restart" hidden>Реванш</button><div id="killfeed" class="help" aria-live="polite"></div></section><section class="panel"><h2>Ваш игрок</h2><div class="stat" id="identity">—</div><div class="muted" id="hp">100 HP · три вида оружия</div><p id="respawn"></p><div id="weapon-info" class="muted">Пистолет · 12 / 12</div><div class="mobile" id="weapons"><button data-weapon="pistol">1 · Пистолет</button><button data-weapon="rifle">2 · Автомат</button><button data-weapon="shotgun">3 · Дробовик</button><button id="reload">R · Перезарядить</button></div></section><section class="panel"><h2>Таблица счёта</h2><table><thead><tr><th>ИГРОК</th><th>ФРАГИ</th><th>HP</th></tr></thead><tbody id="scores"><tr><td colspan="3">Пока никого нет</td></tr></tbody></table></section>
+<section class="panel help-panel"><h2>Управление</h2><div class="help"><span class="key">W A S D</span> / стрелки — движение<br>Мышь — направление прицела<br><span class="key">ЛКМ</span> / <span class="key">Пробел</span> — огонь<br><span class="key">1 2 3</span> — выбрать оружие<br><span class="key">R</span> — перезарядка<br>Первый до 10 фрагов побеждает<br>Возвращение через 3 секунды</div><div class="mobile" aria-label="Кнопки движения"><button data-key="a" aria-label="Влево">←</button><button data-key="w" aria-label="Вверх">↑</button><button data-key="s" aria-label="Вниз">↓</button><button data-key="d" aria-label="Вправо">→</button><button data-key=" " aria-label="Выстрел">Огонь</button></div></section></aside></div><div class="footer">Авторитетный сервер · без внешних сервисов · локальная сеть · отдельная вкладка = отдельный игрок</div>
 </main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), canvas=$('arena'), ctx=canvas.getContext('2d');
-let token=null, world={width:1000,height:650,player_radius:14,walls:[[200,130,65,230],[440,70,150,60],[440,280,120,100],[710,260,65,250],[280,490,240,55]]}, state=null, keys=new Set(), mouse={x:500,y:325}, firing=false, angle=0, generation=0;
+let token=null, world={width:1000,height:650,player_radius:14,walls:[[200,130,65,230],[440,70,150,60],[440,280,120,100],[710,260,65,250],[280,490,240,55]]}, state=null, keys=new Set(), mouse={x:500,y:325}, firing=false, angle=0, generation=0, selectedWeapon='pistol', reloadPending=false;
 async function api(path,body={}){
  const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',...(token?{'Authorization':'Bearer '+token}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(5000)});
  const data=await r.json();if(!r.ok)throw new Error(data.error||'Ошибка соединения');return data;
 }
-function clearInput(){keys.clear();firing=false;}
+function clearInput(){keys.clear();firing=false;reloadPending=false;}
 function toWorld(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*world.width/r.width,y:world.height-(e.clientY-r.top)*world.height/r.height};}
 canvas.addEventListener('pointermove',e=>{mouse=toWorld(e);});
 canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;canvas.focus();mouse=toWorld(e);firing=true;canvas.setPointerCapture(e.pointerId);e.preventDefault();});
 window.addEventListener('pointerup',()=>{firing=false;});canvas.addEventListener('pointercancel',clearInput);
 const aliases={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'};
-window.addEventListener('keydown',e=>{if(!token)return;const k=aliases[e.key]||e.key.toLowerCase();if(['w','a','s','d',' '].includes(k)){e.preventDefault();keys.add(k);}});
+window.addEventListener('keydown',e=>{if(!token)return;const k=aliases[e.key]||e.key.toLowerCase();if(['1','2','3'].includes(k)){e.preventDefault();selectedWeapon={1:'pistol',2:'rifle',3:'shotgun'}[k];}if(k==='r'){e.preventDefault();reloadPending=true;}if(['w','a','s','d',' '].includes(k)){e.preventDefault();keys.add(k);}});
 window.addEventListener('keyup',e=>{keys.delete(aliases[e.key]||e.key.toLowerCase());});
 window.addEventListener('blur',clearInput);document.addEventListener('visibilitychange',clearInput);
 for(const button of document.querySelectorAll('[data-key]')){
@@ -42,7 +53,25 @@ function updateScore(){
  $('scores').replaceChildren();
  for(const p of [...state.players].sort((a,b)=>b.frags-a.frags||a.id-b.id)){
   const tr=document.createElement('tr');if(p.id===world.id)tr.className='me';
-  for(const value of ['P'+p.id,p.frags,p.hp]){const td=document.createElement('td');td.textContent=value;tr.append(td);}$('scores').append(tr);
+  for(const value of [(p.bot?'БОТ · ':'')+'P'+p.id,p.frags,p.hp]){const td=document.createElement('td');td.textContent=value;tr.append(td);}$('scores').append(tr);
+ }
+ const match=state.match;
+ if(match){
+  const winner=state.players.find(p=>p.id===match.winner);
+  $('match-status').textContent=match.finished?'Победитель: '+(winner?.bot?'БОТ · ':'')+'P'+match.winner+' — 10 фрагов':'Матч '+match.id+' · цель: '+match.limit+' фрагов';
+  $('restart').hidden=!match.finished;
+ }
+ const active=state.active_bots, desired=state.bot_count;
+ $('bot-message').textContent=active===desired?'На арене ботов: '+active:'На арене: '+active+' / выбрано: '+desired+' (лимит 8 участников)';
+ for(const button of document.querySelectorAll('[data-bot-count]')){button.disabled=false;button.setAttribute('aria-pressed',String(Number(button.dataset.botCount)===desired));}
+ $('killfeed').replaceChildren();
+ for(const event of [...(state.events||[])].reverse().slice(0,3)){
+  const line=document.createElement('div');line.textContent='P'+event.killer+' → P'+event.victim+' · '+(world.weapons?.[event.weapon]?.name||event.weapon);$('killfeed').append(line);
+ }
+ if(me){
+  const spec=world.weapons?.[me.weapon];
+  $('weapon-info').textContent=(spec?.name||me.weapon)+' · '+me.ammo+' / '+me.magazine+(me.reloading>0?' · Перезарядка '+me.reloading.toFixed(1)+' с':me.ammo===0?' · Нажмите R':'');
+  for(const button of document.querySelectorAll('[data-weapon]'))button.setAttribute('aria-pressed',String(button.dataset.weapon===me.weapon));
  }
  if(me){$('hp').textContent=me.hp+' HP / 100';$('respawn').textContent=me.hp<=0?'Возвращение через '+me.respawn.toFixed(1)+' с':'';}
 }
@@ -52,35 +81,32 @@ async function exchange(myGeneration){
  if(me)angle=(Math.atan2(mouse.y-me.y,mouse.x-me.x)*180/Math.PI+360)%360;
  const started=performance.now();
  try{
-  const data=await api('input',{type:'input',dx:Number(keys.has('d'))-Number(keys.has('a')),dy:Number(keys.has('w'))-Number(keys.has('s')),angle,fire:firing||keys.has(' '),shoot:false});
+  const reload=reloadPending;reloadPending=false;
+  const data=await api('input',{type:'input',dx:Number(keys.has('d'))-Number(keys.has('a')),dy:Number(keys.has('w'))-Number(keys.has('s')),angle,fire:firing||keys.has(' '),shoot:false,weapon:selectedWeapon,reload});
   if(myGeneration!==generation)return;
-  if(data.state){state=data.state;updateScore();}
+  if(data.state){acceptState(data.state);state=data.state;updateScore();}
   setTimeout(()=>exchange(myGeneration),Math.max(0,50-(performance.now()-started)));
  }catch(e){if(myGeneration===generation){setDisconnected();$('error').textContent=e.message;}}
 }
-function setDisconnected(){token=null;generation++;clearInput();$('join').hidden=false;$('join').disabled=false;$('leave').hidden=true;$('connection').textContent='НЕ ПОДКЛЮЧЁН';$('message').textContent='Нажмите «Войти в игру», чтобы подключиться.';}
+function setDisconnected(){for(const b of document.querySelectorAll('[data-bot-count]'))b.disabled=true;$('bot-message').textContent='Войдите, чтобы изменить число ботов';resetVisuals();state=null;token=null;generation++;clearInput();$('restart').hidden=true;$('killfeed').replaceChildren();$('match-status').textContent='Вы и три бота · каждый сам за себя';$('join').hidden=false;$('join').disabled=false;$('leave').hidden=true;$('connection').textContent='НЕ ПОДКЛЮЧЁН';$('message').textContent='Нажмите «Войти в игру», чтобы подключиться.';}
 $('join').onclick=async()=>{
  $('join').disabled=true;$('error').textContent='';
- try{const data=await api('join');world=data.world;token=data.token;state=null;generation++;$('identity').textContent='P'+world.id;$('join').hidden=true;$('leave').hidden=false;$('connection').textContent='В ИГРЕ · P'+world.id;$('message').textContent='WASD — движение · мышь — прицел · ЛКМ — огонь';canvas.focus();exchange(generation);}
+ try{const data=await api('join');world=data.world;selectedWeapon='pistol';token=data.token;state=null;resetVisuals();generation++;$('identity').textContent='P'+world.id;$('join').hidden=true;$('leave').hidden=false;$('connection').textContent='В ИГРЕ · P'+world.id;$('message').textContent='WASD — движение · ЛКМ — огонь · 1/2/3 — оружие · R — перезарядка';canvas.focus();exchange(generation);}
  catch(e){$('error').textContent=e.message;$('join').disabled=false;}
 };
+for(const button of document.querySelectorAll('[data-weapon]'))button.onclick=()=>{selectedWeapon=button.dataset.weapon;canvas.focus();};
+$('reload').onclick=()=>{reloadPending=true;canvas.focus();};
+$('restart').onclick=async()=>{try{await api('restart');clearInput();}catch(e){$('error').textContent=e.message;}};
 $('leave').onclick=async()=>{try{await api('leave');}catch{}setDisconnected();state=null;$('identity').textContent='—';$('respawn').textContent='';$('scores').replaceChildren();};
-function draw(){
- ctx.clearRect(0,0,1000,650);ctx.fillStyle='#edf1f3';ctx.fillRect(0,0,1000,650);
- ctx.strokeStyle='#dce3e7';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<1000;x+=50){ctx.moveTo(x,0);ctx.lineTo(x,650);}for(let y=0;y<650;y+=50){ctx.moveTo(0,y);ctx.lineTo(1000,y);}ctx.stroke();
- for(const [x,y,w,h] of world.walls){const sy=650-y-h;ctx.fillStyle='#c3cdd3';ctx.fillRect(x+4,sy+5,w,h);ctx.fillStyle='#7b8b95';ctx.fillRect(x,sy,w,h);ctx.strokeStyle='#536570';ctx.lineWidth=2;ctx.strokeRect(x,sy,w,h);ctx.fillStyle='#a9b6be';ctx.fillRect(x+5,sy+5,w-10,4);}
- if(state){
-  for(const b of state.bullets){ctx.beginPath();ctx.arc(b.x,650-b.y,3.5,0,Math.PI*2);ctx.fillStyle='#172830';ctx.fill();}
-  for(const p of state.players){const x=p.x,y=650-p.y,me=p.id===world.id,alive=p.hp>0;const a=(me&&alive?angle:p.angle)*Math.PI/180;
-   if(alive){ctx.strokeStyle='#172830';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*35,y-Math.sin(a)*35);ctx.stroke();}
-   ctx.beginPath();ctx.arc(x,y,world.player_radius,0,Math.PI*2);ctx.fillStyle=alive?(me?'#075985':'#ffffff'):'#929ca3';ctx.fill();ctx.strokeStyle='#172830';ctx.lineWidth=2;ctx.setLineDash(alive?[]:[3,3]);ctx.stroke();ctx.setLineDash([]);
-   if(me){ctx.beginPath();ctx.arc(x,y,world.player_radius+5,0,Math.PI*2);ctx.strokeStyle='#075985';ctx.lineWidth=1;ctx.stroke();}
-   ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#172830';ctx.fillText('P'+p.id+(me?' · ВЫ':''),x,y-26);
-   if(alive){ctx.fillStyle='#b2bec6';ctx.fillRect(x-18,y+22,36,4);ctx.fillStyle='#075985';ctx.fillRect(x-18,y+22,36*p.hp/100,4);}
-  }
- }
- if(!token){ctx.fillStyle='rgba(237,241,243,.82)';ctx.fillRect(0,0,1000,650);ctx.textAlign='center';ctx.fillStyle='#172830';ctx.font='bold 32px system-ui';ctx.fillText('АРЕНА ГОТОВА',500,300);ctx.font='16px system-ui';ctx.fillText('Нажмите «Войти в игру» внизу',500,335);}
- requestAnimationFrame(draw);
+for(const button of document.querySelectorAll('[data-bot-count]')){
+ button.disabled=true;
+ button.onclick=async()=>{
+  if(!token)return;
+  try{await api('bots',{count:Number(button.dataset.botCount)});$('error').textContent='';}
+  catch(e){$('error').textContent=e.message;}
+ };
 }
-draw();
-</script></body></html>
+$('bot-message').textContent='Войдите, чтобы изменить число ботов';
+</script>
+<script src="/renderer.js"></script>
+</body></html>

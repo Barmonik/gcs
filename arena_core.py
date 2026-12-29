@@ -1,5 +1,5 @@
 # %% Ячейка 1 — Импорты и константы
-"""Сетевая арена: исходник тех же шести ячеек, что и в notebook."""
+"""Авторитетное ядро веб-арены; notebook сохраняет исходный упрощённый режим."""
 import asyncio
 import contextlib
 import html
@@ -9,7 +9,7 @@ import math
 import random
 import struct
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 PORT = 5555
@@ -26,6 +26,17 @@ WRITE_TIMEOUT, READ_TIMEOUT = 2.0, 10.0
 WALLS = [(200, 130, 65, 230), (440, 70, 150, 60),
          (440, 280, 120, 100), (710, 260, 65, 250),
          (280, 490, 240, 55)]
+
+
+WEAPONS = {
+    'pistol': dict(name='Пистолет', damage=25, cooldown=.32, pellets=1,
+                   spread=0, magazine=12, reload=1.15, speed=740, lifetime=1.5),
+    'rifle': dict(name='Автомат', damage=17, cooldown=.11, pellets=1,
+                  spread=3.5, magazine=30, reload=1.8, speed=800, lifetime=1.3),
+    'shotgun': dict(name='Дробовик', damage=18, cooldown=.8, pellets=6,
+                    spread=12, magazine=6, reload=2.0, speed=650, lifetime=.42),
+}
+FRAG_LIMIT = 10
 
 
 # %% Ячейка 2 — Протокол и геометрия
@@ -120,6 +131,13 @@ def validate_input(msg):
         if type(msg.get(field, False)) is not bool:
             raise ValueError('Ожидается bool')
         result[field] = msg.get(field, False)
+    weapon = msg.get('weapon')
+    if weapon is not None and (not isinstance(weapon, str) or weapon not in WEAPONS):
+        raise ValueError('Неизвестное оружие')
+    if type(msg.get('reload', False)) is not bool:
+        raise ValueError('Ожидается bool для reload')
+    result['weapon'] = weapon
+    result['reload'] = msg.get('reload', False)
     result['angle'] %= 360
     return result
 
@@ -140,10 +158,17 @@ class Player:
     last_input: float = 0.0
     next_shot: float = 0.0
     respawn_at: float = 0.0
+    bot: bool = False
+    weapon: str = 'pistol'
+    ammo: int = 12
+    reload_at: float = 0.0
+    reload_requested: bool = False
+    requested_weapon: str | None = None
+    inventory: dict = field(default_factory=lambda: {key: spec['magazine'] for key, spec in WEAPONS.items()})
 
 
 class ArenaServer:
-    def __init__(self):
+    def __init__(self, bot_count=0):
         self.players, self.peers, self.bullets = {}, {}, []
         self.next_id = 1
         self.listener = None
@@ -151,6 +176,13 @@ class ArenaServer:
         self.handlers = set()
         self.stopping = False
         self.tick = 0
+        self.bot_count = max(0, min(3, bot_count))
+        self.bot_controller = None
+        self.match_id = 1
+        self.winner = None
+        self.events = []
+        self.event_id = 0
+        self.had_humans = False
 
     def spawn(self):
         # Не появляться внутри стены или другого живого игрока.
@@ -176,6 +208,11 @@ class ArenaServer:
         self.handlers.add(task)
         pid, sender = None, None
         try:
+            # Люди занимают слоты ботов, но общий лимит остаётся восемь.
+            if len(self.players) >= MAX_PLAYERS:
+                bot = next((p for p in self.players.values() if p.bot), None)
+                if bot:
+                    self.remove_bot(bot.id)
             if self.stopping or len(self.players) >= MAX_PLAYERS:
                 await send_message(writer, {'type': 'error', 'message': 'Сервер полон или остановлен'})
                 return
@@ -190,7 +227,7 @@ class ArenaServer:
             await send_message(writer, {
                 'type': 'welcome', 'id': pid, 'width': WIDTH, 'height': HEIGHT,
                 'walls': WALLS, 'player_radius': PLAYER_RADIUS,
-                'bullet_radius': BULLET_RADIUS,
+                'bullet_radius': BULLET_RADIUS, 'weapons': WEAPONS,
             })
             sender = asyncio.create_task(self.send_states(writer, queue))
             print(f'Подключился игрок {pid}')
@@ -203,6 +240,8 @@ class ArenaServer:
                 p.dx, p.dy, p.angle = msg['dx'], msg['dy'], msg['angle']
                 p.fire = msg['fire']
                 p.pending_shot = p.pending_shot or msg['shoot']
+                p.requested_weapon = msg['weapon']
+                p.reload_requested = p.reload_requested or msg['reload']
                 p.last_input = time.monotonic()
                 await asyncio.sleep(1/50)
         except (OSError, ValueError, UnicodeError, asyncio.IncompleteReadError,
@@ -239,29 +278,112 @@ class ArenaServer:
             if free_position(p.x, p.y + dy/steps):
                 p.y += dy/steps
 
+    def remove_bot(self, pid):
+        self.players.pop(pid, None)
+        self.bullets = [b for b in self.bullets if b['owner'] != pid]
+        if self.bot_controller:
+            self.bot_controller.routes.pop(pid, None)
+            self.bot_controller.decisions.pop(pid, None)
+
+    def balance_bots(self, now):
+        humans = [p for p in self.players.values() if not p.bot]
+        bots = [p for p in self.players.values() if p.bot]
+        wanted = min(self.bot_count, MAX_PLAYERS-len(humans)) if humans else 0
+        for bot in bots[wanted:]:
+            self.remove_bot(bot.id)
+        if not humans:
+            if self.had_humans:
+                self.restart_match()
+            self.had_humans = False
+            return
+        self.had_humans = True
+        if wanted and self.bot_controller is None:
+            from bots import BotController
+            self.bot_controller = BotController()
+        for _ in range(max(0, wanted-len(bots))):
+            pid = self.next_id
+            self.next_id += 1
+            x, y = self.spawn()
+            weapon = list(WEAPONS)[pid % 3]
+            self.players[pid] = Player(pid, x, y, bot=True, weapon=weapon,
+                ammo=WEAPONS[weapon]['magazine'], last_input=now)
+
+    def restart_match(self):
+        # Вызывается только сервером; повторный запрос во время игры ничего не делает.
+        self.match_id += 1
+        self.winner = None
+        self.bullets.clear()
+        self.events.clear()
+        for p in self.players.values():
+            p.hp = MAX_HP
+            p.frags = 0
+            p.dx = p.dy = 0
+            p.fire = p.pending_shot = p.reload_requested = False
+            p.reload_at = p.next_shot = p.respawn_at = 0
+            p.ammo = WEAPONS[p.weapon]['magazine']
+            p.inventory = {key: spec['magazine'] for key, spec in WEAPONS.items()}
+            p.requested_weapon = None
+            p.x, p.y = self.spawn()
+        if self.bot_controller:
+            self.bot_controller.routes.clear()
+            self.bot_controller.decisions.clear()
+
     def step(self, dt, now):
+        self.balance_bots(now)
+        if self.winner is not None:
+            self.tick += 1
+            return
+        for p in self.players.values():
+            if p.bot:
+                self.bot_controller.update(p, list(self.players.values()), now)
         for p in list(self.players.values()):
             if p.hp <= 0:
                 p.pending_shot = False
                 if now >= p.respawn_at:
                     p.x, p.y = self.spawn()
                     p.hp, p.next_shot = MAX_HP, now + SHOT_COOLDOWN
+                    p.ammo = WEAPONS[p.weapon]['magazine']
+                    p.inventory = {key: spec['magazine'] for key, spec in WEAPONS.items()}
+                    p.reload_at = 0
+                    p.reload_requested = False
                 continue
             if now - p.last_input > INPUT_TIMEOUT:
                 p.dx = p.dy = 0.0
                 p.fire = p.pending_shot = False
             self.move(p, dt)
+            # Смена оружия не пополняет магазин: старый боезапас хранится сервером.
+            if p.requested_weapon and p.requested_weapon != p.weapon:
+                p.inventory[p.weapon] = p.ammo
+                p.weapon = p.requested_weapon
+                p.ammo = p.inventory[p.weapon]
+                p.reload_at = 0
+                p.next_shot = max(p.next_shot, now+.25)
+            p.requested_weapon = None
+            weapon = WEAPONS[p.weapon]
+            if p.reload_at and now >= p.reload_at:
+                p.ammo = weapon['magazine']
+                p.reload_at = 0
+            if p.reload_requested and not p.reload_at and p.ammo < weapon['magazine']:
+                p.reload_at = now + weapon['reload']
+            p.reload_requested = False
             want_shot = p.fire or p.pending_shot
-            p.pending_shot = False  # Клик во время кулдауна не ставится в очередь.
-            if want_shot and now >= p.next_shot:
-                p.next_shot = now + SHOT_COOLDOWN
-                a = math.radians(p.angle)
-                self.bullets.append(dict(x=p.x, y=p.y,
-                    vx=math.cos(a)*BULLET_SPEED, vy=math.sin(a)*BULLET_SPEED,
-                    owner=p.id))
-                print(f'Выстрел: игрок {p.id}')
+            p.pending_shot = False
+            if want_shot and now >= p.next_shot and not p.reload_at and p.ammo > 0:
+                p.next_shot = now + weapon['cooldown']
+                p.ammo -= 1
+                for pellet in range(weapon['pellets']):
+                    offset = random.uniform(-weapon['spread'], weapon['spread'])
+                    if weapon['pellets'] > 1:
+                        offset = -weapon['spread'] + 2*weapon['spread']*pellet/(weapon['pellets']-1)
+                    a = math.radians(p.angle + offset)
+                    self.bullets.append(dict(x=p.x, y=p.y,
+                        vx=math.cos(a)*weapon['speed'], vy=math.sin(a)*weapon['speed'],
+                        owner=p.id, damage=weapon['damage'], weapon=p.weapon,
+                        expires=now+weapon['lifetime']))
         survivors = []
         for b in self.bullets:
+            if now >= b.get('expires', float('inf')):
+                continue
             ax, ay = b['x'], b['y']
             bx, by = ax+b['vx']*dt, ay+b['vy']*dt
             # Ищем САМОЕ РАННЕЕ столкновение, стены выигрывают при равенстве.
@@ -279,7 +401,7 @@ class ArenaServer:
                     hit_t, victim = t, p
             if hit_t <= 1:
                 if victim:
-                    victim.hp = max(0, victim.hp-DAMAGE)
+                    victim.hp = max(0, victim.hp-b.get('damage', DAMAGE))
                     if victim.hp == 0:
                         victim.respawn_at = now + RESPAWN_TIME
                         victim.dx = victim.dy = 0.0
@@ -287,6 +409,15 @@ class ArenaServer:
                         killer = self.players.get(b['owner'])
                         if killer:
                             killer.frags += 1
+                        self.event_id += 1
+                        self.events.append(dict(id=self.event_id, killer=b['owner'],
+                            victim=victim.id, weapon=b.get('weapon', 'pistol')))
+                        self.events = self.events[-6:]
+                        if killer and killer.frags >= FRAG_LIMIT:
+                            self.winner = killer.id
+                            self.bullets = []
+                            self.tick += 1
+                            return
                         print(f'Убийство: {b["owner"]} → {victim.id}')
                 continue
             if r <= bx <= WIDTH-r and r <= by <= HEIGHT-r:
@@ -298,9 +429,17 @@ class ArenaServer:
     def snapshot(self, now):
         return {'type': 'state', 'tick': self.tick, 'players': [
             dict(id=p.id, x=p.x, y=p.y, hp=p.hp, frags=p.frags, angle=p.angle,
+                 bot=p.bot, weapon=p.weapon, ammo=p.ammo,
+                 magazine=WEAPONS[p.weapon]['magazine'],
+                 reloading=max(0, p.reload_at-now),
                  respawn=max(0, p.respawn_at-now) if p.hp <= 0 else 0)
             for p in self.players.values()],
-            'bullets': [dict(x=b['x'], y=b['y'], owner=b['owner']) for b in self.bullets]}
+            'bullets': [dict(x=b['x'], y=b['y'], owner=b['owner']) for b in self.bullets],
+            'match': dict(id=self.match_id, limit=FRAG_LIMIT, winner=self.winner,
+                          finished=self.winner is not None),
+            'bot_count': self.bot_count,
+            'active_bots': sum(p.bot for p in self.players.values()),
+            'events': list(self.events)}
 
     async def game_loop(self):
         try:

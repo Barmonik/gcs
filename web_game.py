@@ -44,7 +44,7 @@ class Session:
 
 class WebGame:
     def __init__(self):
-        self.game = ArenaServer()
+        self.game = ArenaServer(bot_count=3)
         self.sessions = {}
         self.http = None
         self.cleaner = None
@@ -70,6 +70,8 @@ class WebGame:
     async def route(self, method, path, headers, body):
         if method == 'GET' and path == '/':
             return 200, 'text/html; charset=utf-8', (ROOT / 'web' / 'index.html').read_bytes()
+        if method == 'GET' and path == '/renderer.js':
+            return 200, 'text/javascript; charset=utf-8', (ROOT / 'web' / 'renderer.js').read_bytes()
         if method == 'GET' and path == '/health':
             return 200, 'application/json', {'ok': True, 'players': len(self.game.players)}
         if method == 'GET' and path == '/favicon.ico':
@@ -109,6 +111,17 @@ class WebGame:
         if path == '/api/leave':
             self.sessions.pop(token, None)
             await session.close()
+            return 200, 'application/json', {'ok': True}
+        if path == '/api/bots':
+            count = msg.get('count')
+            if type(count) is not int or not 0 <= count <= 3:
+                return 400, 'application/json', {'error': 'Число ботов должно быть целым от 0 до 3'}
+            self.game.bot_count = count
+            return 200, 'application/json', {'count': count}
+        if path == '/api/restart':
+            if self.game.winner is None:
+                return 409, 'application/json', {'error': 'Матч ещё не завершён'}
+            self.game.restart_match()
             return 200, 'application/json', {'ok': True}
         if path == '/api/input':
             validate_input(msg)
@@ -155,7 +168,7 @@ class WebGame:
                       f'Content-Length: {len(payload)}\r\nConnection: close\r\n'
                       'Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n'
                       'Cross-Origin-Resource-Policy: same-origin\r\n'
-                      "Content-Security-Policy: default-src 'self'; script-src 'unsafe-inline'; "
+                      "Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline';"
                       "style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; "
                       "frame-ancestors 'none'\r\n\r\n")
             writer.write(header.encode('ascii') + payload)

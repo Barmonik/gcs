@@ -1,44 +1,92 @@
-"""Проверка настоящего веб-интерфейса; оставляет окно игры открытым."""
+"""Браузерная проверка: .venv/bin/python check_web_game.py.
+Нужны Playwright и Chromium; отдельный тестовый сервер всегда останавливается.
+"""
 import asyncio
+import os
+from pathlib import Path
+
 from playwright.async_api import async_playwright
+from web_game import WebGame
 
 
 async def main():
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(
-            executable_path='/home/nbarp/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome',
-            headless=False, chromium_sandbox=True)
-        context = await browser.new_context(viewport={'width': 1440, 'height': 1080})
-        first = await context.new_page()
-        errors = []
-        first.on('pageerror', lambda err: errors.append(str(err)))
-        await first.goto('http://127.0.0.1:8000')
-        await first.get_by_role('button', name='Войти в игру').click()
-        await first.wait_for_function("() => /^P[0-9]+$/.test(document.querySelector('#identity').textContent)")
-        await first.wait_for_function("() => document.querySelectorAll('#scores tr').length ===1")
-        second = await context.new_page()
-        await second.goto('http://127.0.0.1:8000')
-        await second.get_by_role('button', name='Войти в игру').click()
-        await second.wait_for_function("() => document.querySelectorAll('#scores tr').length ===2")
-        await first.bring_to_front()
-        start = await first.evaluate('state.players.find(p=>p.id===world.id).x')
-        await first.keyboard.down('d')
-        await first.wait_for_function('(x) => state.players.find(p=>p.id===world.id).x > x+5', arg=start)
-        await first.keyboard.up('d')
-        await first.mouse.move(800, 400)
-        await first.mouse.down()
-        await first.wait_for_function('() => state.bullets.length > 0')
-        await first.mouse.up()
-        await second.get_by_role('button', name='Выйти', exact=True).click()
-        await first.wait_for_function("() => document.querySelectorAll('#scores tr').length ===1")
-        await second.close()
-        await first.bring_to_front()
-        await first.screenshot(path='web_game_running.png')
-        assert not errors, errors
-        print('ГОТОВО: два игрока, движение, стрельба и отключение проверены в браузере.', flush=True)
-        print('Окно игры оставлено открытым: http://127.0.0.1:8000', flush=True)
-        await first.wait_for_event('close', timeout=0)
-        await browser.close()
+    app = WebGame()
+    try:
+        port = await app.start('127.0.0.1', 0)
+        async with async_playwright() as p:
+            cached = sorted((Path.home()/'.cache/ms-playwright').glob('chromium-*/chrome-linux64/chrome'))
+            executable = os.environ.get('CHROMIUM_PATH') or (str(cached[-1]) if cached else None)
+            browser = await p.chromium.launch(executable_path=executable,
+                                             headless=True, chromium_sandbox=True)
+            try:
+                page = await browser.new_page(viewport={'width': 1440, 'height': 1080})
+                errors = []
+                page.on('pageerror', lambda e: errors.append(str(e)))
+                await page.goto(f'http://127.0.0.1:{port}')
+                await page.get_by_role('button', name='Войти в игру').click()
+                await page.wait_for_function('() => state?.players.length === 4 && renderedPlayers.length === 4')
+                await page.wait_for_function('() => state.players.filter(p=>p.bot).length === 3')
+                pid = await page.evaluate('() => world.id')
+                human = app.game.players[pid]
+                # Контролируемая расстановка для воспроизводимой проверки оружия.
+                human.x, human.y = 60, 60
+                for i, bot in enumerate(p for p in app.game.players.values() if p.bot):
+                    bot.x, bot.y = 900, 400+i*70
+                start = human.x
+                await page.keyboard.down('d')
+                await page.wait_for_function('(x) => state.players.find(p=>p.id===world.id).x>x+5', arg=start)
+                await page.keyboard.up('d')
+                await page.keyboard.press('2')
+                await page.wait_for_function('() => state.players.find(p=>p.id===world.id).weapon === "rifle"')
+                await page.mouse.move(400, 800)
+                await page.keyboard.down(' ')
+                await page.wait_for_function('() => state.players.find(p=>p.id===world.id).ammo < 30')
+                await page.keyboard.up(' ')
+                await page.keyboard.press('r')
+                await page.wait_for_function('() => state.players.find(p=>p.id===world.id).reloading > 0')
+                await page.wait_for_function('() => {const p=state.players.find(p=>p.id===world.id);return p.reloading===0 && p.ammo===30}')
+                await page.get_by_role('button', name='3 · Дробовик', exact=True).click()
+                await page.wait_for_function('() => state.players.find(p=>p.id===world.id).weapon === "shotgun"')
+                await page.keyboard.down(' ')
+                await page.wait_for_function('() => state.players.find(p=>p.id===world.id).ammo === 5')
+                await page.keyboard.up(' ')
+                await page.keyboard.press('1')
+                await page.wait_for_function('() => state.players.find(p=>p.id===world.id).weapon === "pistol"')
+                second = await browser.new_page()
+                second.on('pageerror', lambda e: errors.append(str(e)))
+                await second.goto(f'http://127.0.0.1:{port}')
+                await second.get_by_role('button', name='Войти в игру').click()
+                await page.wait_for_function('() => state.players.length === 5')
+                await second.get_by_role('button', name='Выйти', exact=True).click()
+                await page.wait_for_function('() => state.players.length === 4')
+                await second.close()
+                await page.screenshot(path='web_game_running.png')
+                # Настраиваем десятый фраг, но попадание, завершение и реванш
+                # выполняются настоящим серверным кодом, не подменой DOM.
+                human.x, human.y, human.hp, human.frags = 60, 60, 100, 9
+                victim = next(p for p in app.game.players.values() if p.bot)
+                victim.x, victim.y, victim.hp = 100, 60, 25
+                app.game.bullets = [dict(x=70, y=60, vx=800, vy=0, owner=pid, damage=25)]
+                await page.wait_for_function('() => state.match.finished')
+                assert await page.get_by_role('button', name='Реванш', exact=True).is_visible()
+                assert 'Победитель' in await page.locator('#match-status').inner_text()
+                await page.screenshot(path='/tmp/contour-match-finished.png')
+                match_id = app.game.match_id
+                await page.get_by_role('button', name='Реванш', exact=True).click()
+                await page.wait_for_function('(id) => !state.match.finished && state.match.id>id', arg=match_id)
+                assert all(p.frags == 0 for p in app.game.players.values())
+                await page.set_viewport_size({'width': 390, 'height': 844})
+                assert await page.evaluate('() => document.documentElement.scrollWidth <= innerWidth')
+                await page.screenshot(path='/tmp/contour-combat-mobile.png', full_page=True)
+                await page.get_by_role('button', name='Выйти', exact=True).click()
+                await page.wait_for_function('() => state === null && renderedPlayers.length === 0')
+                assert not errors, errors
+                print('PASS: три бота, два клиента, движение, три оружия, перезарядка, победа, реванш, мобильная вёрстка; ошибок JS нет.')
+            finally:
+                await browser.close()
+    finally:
+        await app.stop()
 
 
-asyncio.run(main())
+if __name__ == '__main__':
+    asyncio.run(main())
